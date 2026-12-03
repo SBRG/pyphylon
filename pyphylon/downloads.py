@@ -311,9 +311,15 @@ def download_genomes_bvbrc(genomes, output_dir, filetypes=['fna','gff'], force=F
                 f"?eq(genome_id,{genome})&http_accept={accept_header}&limit(25000)"
             )
 
+
+            headers = {
+                "User-Agent": "BV-BRC-genome-downloader/1.0 (research use)",
+                "Accept": "*/*"
+            }
+            
             logging.info(f"Downloading {target_filetype} for {genome} via HTTPS API...")
             try:
-                req = urllib.request.Request(url)
+                req = urllib.request.Request(url, headers = headers)
                 with urllib.request.urlopen(req) as response:
                     data = response.read()
                 if not data:
