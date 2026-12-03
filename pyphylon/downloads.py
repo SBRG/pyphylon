@@ -10,6 +10,7 @@ import time
 import requests
 import urllib
 import pandas as pd
+import http.client
 
 from typing import Union
 from Bio import Entrez
@@ -318,21 +319,39 @@ def download_genomes_bvbrc(genomes, output_dir, filetypes=['fna','gff'], force=F
             }
             
             logging.info(f"Downloading {target_filetype} for {genome} via HTTPS API...")
-            try:
-                req = urllib.request.Request(url, headers = headers)
-                with urllib.request.urlopen(req) as response:
-                    data = response.read()
-                if not data:
-                    logging.warning(f"Empty response for {target_filetype} of genome {genome}")
-                    bad_genomes.append(genome)
-                    continue
-                with open(target, 'wb') as f:
-                    f.write(data)
-            except (urllib.error.HTTPError, urllib.error.URLError) as e:
-                logging.warning(f"Failed to download {target_filetype} for genome {genome}: {e}")
-                if os.path.exists(target):
-                    os.remove(target)
-                bad_genomes.append(genome)
+            max_retries = 5
+            for attempt in range(max_retries):
+                try:
+                    failed = False
+                    req = urllib.request.Request(url, headers = headers)
+                    with urllib.request.urlopen(req) as response:
+                        data = response.read()
+                    if not data:
+                        logging.warning(f"Empty response for {target_filetype} of genome {genome}")
+                        raise ValueError("Empty Response")
+
+                    with open(target, 'wb') as f:
+                        f.write(data)
+
+                    break
+               
+                except Exception as e:
+                    logging.warning(
+                        f"Download failed for {genome} (attempt {attempt + 1}/{max_retries}): {e}"
+                    )
+
+                    if attempt < max_retries - 1:
+                        time.sleep(2**attempt)
+
+                    else:
+                        logging.error(
+                            f"Failed to download {target_filetype} for genome {genome} after {max_retries} attempts"
+                        )
+
+                        if os.path.exists(target):
+                            os.remove(target)
+                        bad_genomes.append(genome)
+
 
     # Remove related "bad" genome files:
     for bad_genome in tqdm(bad_genomes, desc='Removing bad genome files...'):
