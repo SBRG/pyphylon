@@ -86,8 +86,9 @@ def filter_by_genome_quality(
     df_filtration.loc['contig_count', 'num_filtered'] = df_filtration.loc['contig_count', 'initial'] - df_filtration.loc['contig_count', 'remaining']
     
     # Further filter other WGS sequences by CheckM contamination & completeness score metrics
-    species_wgs_summary = _filter_checkM_contamination(species_wgs_summary, contamination_cutoff)
-    species_wgs_summary = _filter_checkM_completeness(species_wgs_summary, completeness_cutoff)
+    if not species_wgs_summary.empty:
+        species_wgs_summary = _filter_checkM_contamination(species_wgs_summary, contamination_cutoff)
+        species_wgs_summary = _filter_checkM_completeness(species_wgs_summary, completeness_cutoff)
 
     df_filtration.loc['CheckM_completeness_contamination', 'initial'] = df_filtration.loc['contig_count', 'remaining']
     df_filtration.loc['CheckM_completeness_contamination', 'remaining'] = species_complete_summary.shape[0] + species_wgs_summary.shape[0]
